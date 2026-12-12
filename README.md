@@ -1,2 +1,4 @@
-# ban-tin-ngoai-hoi-web
-Ban tin ngoai hoi - trang web tu cap nhat
+# Bản tin ngoại hối (trang web)
+
+Tệp do lịch cập nhật mỗi giờ tự đẩy lên (tools/publish-web.mjs). Không sửa tay: lần chạy sau sẽ ghi đè.
+Netlify: Base directory để trống, Build command để trống, Publish directory = `.`

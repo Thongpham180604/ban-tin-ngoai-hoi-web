@@ -1,0 +1,9 @@
+{
+  "name": "Soạn bản tin ngoại hối",
+  "short_name": "Bản tin NH",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#eef2f7",
+  "theme_color": "#0b4ea2",
+  "lang": "vi"
+}
