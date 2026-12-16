@@ -1685,7 +1685,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     let c9 = 0;
     for (const d of IND) {
       if (d.req && v[d.code].c === null) { add('yellow', 'C9', `Chưa nhập ${d.name}.`, 'Số liệu'); c9++; }
-      if (d.ohlc && d.req && d.code !== 'BRENT' && v[d.code].c !== null && (v[d.code].o === null || v[d.code].h === null || v[d.code].l === null)) { add('yellow', 'C9', `${d.name}: thiếu mở cửa / cao nhất / thấp nhất.`, 'Số liệu'); c9++; }
+      if (d.ohlc && d.req && v[d.code].c !== null && (v[d.code].o === null || v[d.code].h === null || v[d.code].l === null)) { add('red', 'C9', `${d.name}: thiếu mở cửa / cao nhất / thấp nhất (người dùng yêu cầu không để trống; tìm nguồn để bù).`, 'Số liệu'); c9++; }
     }
     for (const f of BT.textFields(rec)) if (f.req && !String(f.src).trim()) { add('yellow', 'C9', `Ô "${f.label}" còn trống.`, 'Nội dung'); c9++; }
     if (!(rec.events || []).some((e) => e.event)) { add('yellow', 'C9', 'Chưa nhập lịch kinh tế.', 'Lịch kinh tế'); c9++; }
@@ -3451,7 +3451,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     [/^(.+):$/, (m, t) => { const r = t(m[1]); return r === null ? null : r + ':'; }],
     // Kiểm tra (chạy bằng tiếng Việt, dịch câu báo)
     [/^Chưa nhập (.+)\.$/, (m, t) => N(t, m[1]) + ' not entered.'],
-    [/^(.+): thiếu mở cửa \/ cao nhất \/ thấp nhất\.?$/, (m, t) => N(t, m[1]) + ': missing open / high / low' + (/\.$/.test(m[0]) ? '.' : '')],
+    [/^(.+): thiếu mở cửa \/ cao nhất \/ thấp nhất(.*)$/, (m, t) => N(t, m[1]) + ': missing open / high / low' + (m[2].length > 1 ? ' (must not be left empty; find a sourced figure).' : m[2])],
     [/^Ô "(.+)" còn trống\.$/, (m, t) => 'Field "' + N(t, m[1]) + '" is empty.'],
     [/^Chưa có số phiên trước để tính thay đổi: (.+)\.?$/, (m, t) => 'No previous-session figure to calculate the change: ' + m[1].replace(/\.$/, '').split(', ').map((s) => N(t, s)).join(', ') + '.'],
     [/^(.+): cao nhất (.+) thấp hơn mở\/đóng cửa\.$/, (m, t) => N(t, m[1]) + ': high ' + m[2] + ' is below the open/close.'],
