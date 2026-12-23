@@ -4111,13 +4111,29 @@ window.BT.PRELOAD=[{"date":"2025-12-01","isHistory":true,"v":{"DXY":{"o":99.57,"
       if (n.classList.contains('sec-t')) { cuts.push(n.getBoundingClientRect().top - top0 - 4); continue; }
       const sec = n.closest('.sheet > *'); if (!sec) continue;
       const prev = sec.previousElementSibling;
+      if (n.matches('tbody tr') && !n.previousElementSibling && n.closest('table').tHead) continue; // không tách dòng tiêu đề bảng khỏi dòng đầu
       const r = n.getBoundingClientRect();
       if (sec === n) { if (prev && prev.classList.contains('sec-t')) continue; cuts.push(r.top - top0 - 4); continue; }
       if (r.top - sec.getBoundingClientRect().top < 70) continue; // dòng đầu của khối: giữ chung với đầu khối
       cuts.push(r.top - top0 - 2);
     }
-    cuts.sort((a, b) => a - b);
-    return { canvas, breaks, cuts, el, h: el.offsetHeight, w: W };
+    // Khối tin hai cột: chỉ cắt ở vị trí không có dòng chữ/biểu tượng nào của cả hai cột nằm ngang qua
+    const news = [], soft = []; let newsH = 0; // news: trước một tin; soft: giữa hai dòng chữ, chỉ dùng khi không có điểm cắt tốt hơn
+    for (const nw of el.querySelectorAll('.sheet .nwc')) {
+      const lines = []; newsH = Math.max(newsH, nw.offsetHeight);
+      const add = (r) => { if (r.height) lines.push([r.top - top0, r.bottom - top0]); };
+      const w = document.createTreeWalker(nw, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) { if (!w.currentNode.data.trim()) continue; const g = document.createRange(); g.selectNodeContents(w.currentNode); [...g.getClientRects()].forEach(add); }
+      nw.querySelectorAll('li > :first-child').forEach((n) => add(n.getBoundingClientRect()));
+      const clear = (y) => !lines.some(([t, b]) => t < y && b > y);
+      const min = nw.getBoundingClientRect().top - top0 + 70;
+      const heads = [...nw.querySelectorAll('h5')].map((n) => n.getBoundingClientRect().bottom - top0);
+      const ok = (y) => y > min && clear(y) && !heads.some((b) => b <= y && y - b < 16); // không để tên khu vực nằm cuối trang
+      for (const n of nw.querySelectorAll('h5, li')) { const y = n.getBoundingClientRect().top - top0 - 2; if (ok(y)) news.push(y); }
+      for (const [, b] of lines) if (ok(b + 1)) soft.push(b + 1);
+    }
+    cuts.sort((a, b) => a - b); news.sort((a, b) => a - b); soft.sort((a, b) => a - b);
+    return { canvas, breaks, cuts, news, soft, newsH, el, h: el.offsetHeight, w: W };
   }
   const toBlob = (c, type, q) => new Promise((r) => c.toBlob(r, type, q));
   const bytes = async (b) => new Uint8Array(await b.arrayBuffer());
@@ -4144,7 +4160,12 @@ window.BT.PRELOAD=[{"date":"2025-12-01","isHistory":true,"v":{"DXY":{"o":99.57,"
         while (start < sh.h - 2) {
           let end = start + maxH;
           if (tol && sh.h - start <= maxH * tol) end = sh.h; // phần còn lại chỉ nhỉnh hơn một trang: gộp, không sinh trang gần trống
-          else if (end < sh.h) { const fit = sh.cuts.filter((c) => c <= end && c > start + maxH * 0.45); if (fit.length) end = fit[fit.length - 1]; } else end = sh.h;
+          else if (end < sh.h) {
+            const last = (l, k) => l.filter((c) => c <= end && c > start + maxH * k).pop() || 0;
+            const whole = last(sh.cuts, 0.45); // khối tin vừa một trang thì giữ nguyên khối, dài hơn mới cắt giữa các tin
+            const best = whole && sh.newsH <= maxH ? whole : Math.max(whole, last(sh.news, 0.45));
+            end = (best > start + maxH * 0.75 || (best && sh.newsH <= maxH) ? best : last(sh.soft, 0.75) || best) || end;
+          } else end = sh.h;
           if (sh.h - end < 40) end = sh.h; // không để trang cuối chỉ còn mép trống
           // Vẽ riêng từng trang ở độ phân giải cao (không cắt từ ảnh dài đã bị giảm nét)
           const seg = await window.htmlToImage.toCanvas(sh.el, { pixelRatio: ratio, width: 1080, height: Math.ceil(end - start), backgroundColor: '#f6f9fc', cacheBust: false, style: { height: `${sh.h}px`, overflow: 'visible', transform: `translateY(${-start}px)`, transformOrigin: 'top left' } });
