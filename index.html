@@ -4384,7 +4384,11 @@ window.BT.PRELOAD=[{"date":"2025-12-01","isHistory":true,"v":{"DXY":{"o":99.57,"
         case 'btnExport': setStep('xuat'); return;
         case 'btnFill': await autoFill(); return;
         case 'goChecks': setStep('ng'); return;
-        case 'tcReset': S.cfg.regions = {}; S.cfg.sections = {}; S.cfg.rows = {}; S.cfg.newsMode = 'auto'; if (S.cfg.newsPick) delete S.cfg.newsPick[S.date]; await saveCfg(); renderForm(); renderPreview(); return;
+        case 'tcReset': { // chỉ bỏ các mục đang ẩn, giữ những gì người dùng đã bật; bảng ngoại tệ ngân hàng mặc định tắt nên phải bật rõ ràng
+          const shown = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, on]) => on === true));
+          S.cfg.regions = shown(S.cfg.regions); S.cfg.sections = Object.assign(shown(S.cfg.sections), { bankfx: true }); S.cfg.rows = shown(S.cfg.rows);
+          if (S.cfg.newsPick) delete S.cfg.newsPick[S.date]; await saveCfg(); renderForm(); renderPreview(); return;
+        }
         case 'btnDraft': await doExport(true); return;
         case 'btnDlPng': case 'btnDlPdf': case 'btnDlParts': {
           if (S.checks && S.checks.red) flash(`Lưu ý: còn ${S.checks.red} điểm số liệu cần xem lại (bước Nguồn & độ tin cậy).`, true);
